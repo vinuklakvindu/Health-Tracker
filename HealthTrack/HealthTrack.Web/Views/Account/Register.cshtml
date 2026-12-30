@@ -1,0 +1,47 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Create account"; }
+<div class="entry-split">
+<div class="entry-form">
+    <h1>Create your account</h1>
+    <p class="muted">Already have one? <a asp-action="Login">Sign in</a>.</p>
+    <form class="form" asp-action="Register" method="post">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <fieldset class="choice">
+            <legend>I am a</legend>
+            <label><input type="radio" asp-for="Role" value="Client" data-role-choice /><span><strong>Client</strong><br /><span class="small muted">I want to track my health</span></span></label>
+            <label><input type="radio" asp-for="Role" value="Trainer" data-role-choice /><span><strong>Trainer or health professional</strong><br /><span class="small muted">An administrator approves new accounts</span></span></label>
+        </fieldset>
+        <span asp-validation-for="Role"></span>
+        <div class="form-row">
+            <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" autocomplete="name" /><span asp-validation-for="FullName"></span></div>
+            <div class="field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="email" /><span asp-validation-for="Email"></span></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" /><span asp-validation-for="Password"></span><span class="hint">At least 8 characters, with upper and lower case, a number and a symbol.</span></div>
+            <div class="field"><label asp-for="ConfirmPassword"></label><input asp-for="ConfirmPassword" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword"></span></div>
+        </div>
+        <div class="form" data-role-fields="Client">
+            <div class="form-row">
+                <div class="field"><label asp-for="DateOfBirth"></label><input asp-for="DateOfBirth" autocomplete="bday" /><span asp-validation-for="DateOfBirth"></span></div>
+                <div class="field"><label asp-for="Gender"></label><select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()"></select></div>
+            </div>
+            <div class="form-row">
+                <div class="field"><label asp-for="HeightCm"></label><input asp-for="HeightCm" type="number" step="0.1" /><span asp-validation-for="HeightCm"></span></div>
+                <div class="field"><label asp-for="WeightKg"></label><input asp-for="WeightKg" type="number" step="0.1" /><span asp-validation-for="WeightKg"></span></div>
+                <div class="field"><label asp-for="Goal"></label><select asp-for="Goal" asp-items="Html.GetEnumSelectList<FitnessGoal>()"></select></div>
+            </div>
+        </div>
+        <div class="form-row" data-role-fields="Trainer">
+            <div class="field"><label asp-for="ProfessionalType"></label><select asp-for="ProfessionalType" asp-items="Html.GetEnumSelectList<ProfessionalType>()"></select></div>
+            <div class="field"><label asp-for="Specialisation"></label><input asp-for="Specialisation" /><span asp-validation-for="Specialisation"></span></div>
+            <div class="field"><label asp-for="YearsOfExperience"></label><input asp-for="YearsOfExperience" /><span asp-validation-for="YearsOfExperience"></span></div>
+        </div>
+        <div>
+            <label class="check"><input asp-for="AcceptPrivacy" /><span>I have read the <a asp-controller="Home" asp-action="Privacy" target="_blank">privacy notice</a> and agree to HealthTrack storing my data</span></label>
+            <span asp-validation-for="AcceptPrivacy"></span>
+        </div>
+        <button class="button button-primary button-wide">Create account</button>
+    </form>
+</div>
+<div class="entry-art entry-art-green" data-figure-stage aria-hidden="true"><canvas data-figure="stretch" data-yaw="-.2"></canvas></div>
+</div>

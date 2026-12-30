@@ -1,0 +1,22 @@
+@model AdminDashboardViewModel
+@{ ViewData["Title"] = "Overview"; var most = Math.Max(1, Model.TrainerLoads.Select(t => t.ClientCount).DefaultIfEmpty(1).Max()); }
+<div class="page-head"><h1>System overview</h1><div class="head-actions"><a class="button button-primary" asp-action="CreateStaff">Create staff account</a></div></div>
+@foreach (var u in Model.PendingTrainers)
+{
+    <section class="message message-note split"><span>@u.FullName wants to join as a @u.TrainerProfile?.ProfessionalType.ToLabel().ToLower(): @u.TrainerProfile?.Specialisation.ToLower().</span>
+        <form asp-action="SetStatus" asp-route-id="@u.Id" method="post"><input type="hidden" name="status" value="Active" /><button class="button button-small">Approve account</button></form></section>
+}
+<dl class="figures">
+    <div><dt>Clients</dt><dd class="num">@Model.ClientCount</dd><p>@(Model.UnassignedClients == 0 ? "All have a trainer" : $"{Model.UnassignedClients} without a trainer")</p></div>
+    <div><dt>Trainers and professionals</dt><dd class="num">@Model.TrainerCount</dd><p>@Model.PendingTrainers.Count waiting for approval</p></div>
+    <div><dt>Signed in, last 7 days</dt><dd class="num">@Model.ActiveLast7Days</dd><p>Different people</p></div>
+    <div><dt>Appointments this week</dt><dd class="num">@Model.AppointmentsThisWeek</dd><p>Not counting cancelled ones</p></div>
+</dl>
+<div class="columns">
+    <section class="panel"><div class="panel-head"><h2>Entries logged each week</h2><a class="small" asp-controller="Reports" asp-action="Index">Open reports</a></div><partial name="_Chart" model="@ChartModel.Single("logs", "bar", "Entries", "", "--blue", Model.LogsPerWeek)" /></section>
+    <section class="panel"><div class="panel-head"><h2>Sign-ins each day</h2></div><partial name="_Chart" model="@ChartModel.Single("logins", "bar", "Sign-ins", "", "--green", Model.LoginsPerDay)" /></section>
+    <section class="panel"><div class="panel-head"><h2>Clients for each trainer</h2><a class="small" asp-action="Assignments">Change assignments</a></div>
+        @foreach (var t in Model.TrainerLoads) { <div class="load-row"><span>@t.Name<br /><span class="muted small">@t.Type.ToLabel()</span></span><div class="meter meter-blue" aria-hidden="true"><i style="width:@(100 * t.ClientCount / most)%"></i></div><strong class="num">@t.ClientCount</strong></div> }</section>
+    <section class="panel"><div class="panel-head"><h2>Latest activity</h2><a class="small" asp-action="AuditLog">Audit log</a></div>
+        <ul class="list">@foreach (var a in Model.RecentActivity) { <li class="split"><span>@a.Detail</span><span class="muted small num">@a.CreatedAt.ToString("d MMM HH:mm")</span></li> }</ul></section>
+</div>

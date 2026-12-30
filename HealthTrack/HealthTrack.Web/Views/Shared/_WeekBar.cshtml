@@ -1,0 +1,21 @@
+@model IReadOnlyList<DayActivity>
+<ol class="week-bar">
+    @foreach (var day in Model)
+    {
+        var parts = new List<string>();
+        if (day.WorkoutLogged) parts.Add("workout logged");
+        else if (day.WorkoutPlanned) parts.Add(day.Date < DateTime.Today ? "planned workout not logged" : "workout planned");
+        if (day.MealsLogged) parts.Add("meals logged");
+        if (day.Measured) parts.Add("measurements logged");
+        var workout = day.WorkoutLogged ? "mark-workout" : !day.WorkoutPlanned ? "" : day.Date < DateTime.Today ? "mark-missed" : "mark-planned";
+        <li class="week-day @(day.Date == DateTime.Today ? "week-today" : "")" title="@string.Join(", ", parts)">
+            <span class="week-name" aria-hidden="true">@day.Date.ToString("ddd") <b class="num">@day.Date.Day</b></span>
+            <span class="marks" aria-hidden="true">
+                <i class="mark @workout"><partial name="_Icon" model='"Strength"' /></i>
+                <i class="mark @(day.MealsLogged ? "mark-meals" : "")"><partial name="_Icon" model='"Lunch"' /></i>
+                <i class="mark @(day.Measured ? "mark-measured" : "")"><partial name="_Icon" model='"ruler"' /></i>
+            </span>
+            <span class="visually-hidden">@day.Date.ToString("dddd"): @(parts.Count == 0 ? "nothing logged" : string.Join(", ", parts))</span>
+        </li>
+    }
+</ol>

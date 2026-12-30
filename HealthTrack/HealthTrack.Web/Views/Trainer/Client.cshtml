@@ -1,0 +1,53 @@
+@model ClientDetailsViewModel
+@{ var client = Model.Progress.Client; ViewData["Title"] = client.User.FullName; }
+<div class="page-head">
+    <div><h1>@client.User.FullName</h1><p>Goal: @client.Goal.ToLabel().ToLower()@(client.TargetWeightKg is { } t ? $", target {t:0.#} kg" : "")</p></div>
+    <div class="head-actions"><a class="button" asp-controller="Reports" asp-action="Client" asp-route-id="@client.UserId">Open report</a></div>
+</div>
+@if (!string.IsNullOrEmpty(client.MedicalNotes)) { <p class="message message-note">Medical notes: @client.MedicalNotes</p> }
+<section class="week" aria-label="This week"><partial name="_WeekBar" model="Model.Week" /></section>
+<div class="columns block">
+    <section class="panel">
+        <div class="panel-head"><h2>@(Model.WorkoutPlan?.Name ?? "Workout plan")</h2>
+            <div class="row-actions">
+                @if (Model.WorkoutPlan is { } w)
+                {
+                    <a class="button button-small" asp-controller="Plans" asp-action="Workout" asp-route-id="@w.Id" asp-route-clientId="@client.UserId">Change</a>
+                    <form asp-controller="Plans" asp-action="ArchiveWorkout" asp-route-id="@w.Id" method="post" data-confirm="Archive this workout plan? The client will have no active plan."><button class="button button-small">Archive</button></form>
+                }
+                <a class="button button-small button-primary" asp-controller="Plans" asp-action="Workout" asp-route-clientId="@client.UserId">New plan</a>
+            </div></div>
+        @if (Model.WorkoutPlan is not null) { <partial name="_WorkoutPlan" model="Model.WorkoutPlan" /> } else { <p class="empty">No active workout plan.</p> }
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>@(Model.DietPlan?.Name ?? "Diet plan")</h2>
+            <div class="row-actions">
+                @if (Model.DietPlan is { } d)
+                {
+                    <a class="button button-small" asp-controller="Plans" asp-action="Diet" asp-route-id="@d.Id" asp-route-clientId="@client.UserId">Change</a>
+                    <form asp-controller="Plans" asp-action="ArchiveDiet" asp-route-id="@d.Id" method="post" data-confirm="Archive this diet plan? The client will have no active plan."><button class="button button-small">Archive</button></form>
+                }
+                <a class="button button-small button-primary" asp-controller="Plans" asp-action="Diet" asp-route-clientId="@client.UserId">New plan</a>
+            </div></div>
+        @if (Model.DietPlan is not null) { <partial name="_DietPlan" model="Model.DietPlan" /> } else { <p class="empty">No active diet plan.</p> }
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Send feedback</h2></div>
+        <form class="form" asp-action="SendFeedback" method="post">
+            <input type="hidden" name="clientId" value="@client.UserId" />
+            <div class="field"><label for="message">Message</label><textarea id="message" name="message" maxlength="800" required></textarea></div>
+            <div><button class="button button-primary">Send feedback</button></div>
+        </form>
+        <ul class="list block">@foreach (var f in Model.Feedback) { <li><p>@f.Message</p><p class="muted small">@f.Trainer.User.FullName, @f.CreatedAt.ToString("d MMM")</p></li> }</ul>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent logs</h2></div>
+        <ul class="list">
+            @foreach (var l in Model.RecentWorkouts) { <li class="split"><span><strong>@l.Activity</strong> <span class="muted small">@l.Intensity.ToString().ToLower()</span></span><span class="muted num small">@l.Date.ToString("d MMM"), @l.DurationMinutes min</span></li> }
+            @foreach (var m in Model.RecentMeals) { <li class="split"><span>@m.Description <span class="muted small">@m.MealType.ToString().ToLower()</span></span><span class="muted num small">@m.Date.ToString("d MMM"), @m.Calories kcal</span></li> }
+        </ul>
+        @if (Model.RecentWorkouts.Count + Model.RecentMeals.Count == 0) { <p class="empty">Nothing logged yet.</p> }
+    </section>
+</div>
+<h2 class="block">Trends</h2>
+<partial name="_ProgressCharts" model="Model.Progress" />

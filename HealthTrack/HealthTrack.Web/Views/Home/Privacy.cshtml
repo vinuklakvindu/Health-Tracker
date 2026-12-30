@@ -1,0 +1,19 @@
+@{ ViewData["Title"] = "Privacy notice"; }
+<article class="@(User.Identity?.IsAuthenticated == true ? "panel" : "prose")">
+    <h1>Privacy notice</h1>
+    <h2>What we store</h2>
+    <p>Your name, email address, date of birth and height, the workouts, meals and measurements you log, your plans, your appointments and any medical notes you choose to add.</p>
+    <h2>Why we store it</h2>
+    <p>To show your progress to you and to the people who help you. We don't sell your data or use it for advertising.</p>
+    <h2>Who can see it</h2>
+    <ul>
+        <li>You can see everything about yourself.</li>
+        <li>The trainer assigned to you can see your logs, your plans and your medical notes.</li>
+        <li>A professional you book with can see your name and the reason you gave for that appointment.</li>
+        <li>Administrators can see your account and progress reports, but not your medical notes.</li>
+    </ul>
+    <h2>How it is protected</h2>
+    <p>Passwords are stored as salted hashes, which can't be turned back into the password. Medical notes, measurement notes, appointment reasons and trainer feedback are encrypted in the database. Other values, such as your weight and meals, are not encrypted, and are protected by sign-in and access checks.</p>
+    <h2>Your choices</h2>
+    <p>Open Profile and settings to correct your details, download your health data as a file, or delete your account. Deleting removes your health data straight away. Our security log keeps a record of earlier sign-ins, including the email address used.</p>
+</article>

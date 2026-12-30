@@ -1,0 +1,68 @@
+@model AppointmentsPageViewModel
+@{ ViewData["Title"] = "Appointments"; var isClient = Model.Role == UserRole.Client; var form = Model.Form; }
+<div class="page-head"><div><h1>Appointments</h1><p>@(isClient ? "Between 07:00 and 20:00, up to 90 days ahead." : "Approve a request, move it to another time, or cancel it.")</p></div></div>
+<div class="@(isClient ? "columns form-left" : "")">
+    @if (isClient)
+    {
+        <form class="panel form" asp-action="Book" method="post">
+            <h2>Ask for an appointment</h2>
+            <div class="field"><label asp-for="Form.ProfessionalId"></label>
+                <select asp-for="Form.ProfessionalId"><option value="">Choose a person</option>@foreach (var p in Model.Professionals) { <option value="@p.UserId">@p.User.FullName, @p.ProfessionalType.ToLabel().ToLower() (@p.Specialisation.ToLower())</option> }</select>
+                <span asp-validation-for="Form.ProfessionalId"></span></div>
+            <div class="form-row">
+                <div class="field"><label asp-for="Form.Date"></label><input asp-for="Form.Date" min="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="Form.Date"></span></div>
+                <div class="field"><label asp-for="Form.Time"></label><input id="Form_Time" name="Form.Time" type="time" min="07:00" max="19:30" value="@form.Time.ToString(@"hh\:mm")" required /></div>
+            </div>
+            <span asp-validation-for="Form.Time" role="alert"></span>
+            <div class="form">
+                <fieldset class="picks"><legend>Length</legend><div class="segment">@foreach (var m in new[] { 30, 45, 60 }) { <label><input type="radio" name="Form.DurationMinutes" value="@m" checked="@(m == form.DurationMinutes)" />@m min</label> }</div></fieldset>
+                <fieldset class="picks"><legend>How to meet</legend><div class="segment">@foreach (var m in Enum.GetValues<AppointmentMode>()) { <label><input type="radio" name="Form.Mode" value="@m" checked="@(m == form.Mode)" />@m.ToLabel()</label> }</div></fieldset>
+            </div>
+            <div class="field"><label asp-for="Form.Reason"></label><textarea asp-for="Form.Reason"></textarea><span asp-validation-for="Form.Reason"></span></div>
+            <div><button class="button button-primary button-wide">Send request</button></div>
+        </form>
+    }
+    <div class="stack">
+        <section class="panel">
+            <div class="panel-head"><h2>Open</h2></div>
+            @if (Model.Upcoming.Count == 0) { <p class="empty">No open appointments.</p> }
+            <ul class="list">
+                @foreach (var a in Model.Upcoming)
+                {
+                    <li>
+                        <div class="split"><strong>@a.StartsAt.ToString("dddd d MMMM, HH:mm")</strong><partial name="_StatusTag" model="a.Status" /></div>
+                        <p>@(isClient ? $"{a.Professional.User.FullName}, {a.Professional.ProfessionalType.ToLabel().ToLower()}" : a.Client.User.FullName). @a.Mode.ToLabel(), @a.DurationMinutes minutes.</p>
+                        <p class="muted">@a.Reason</p>
+                        @if (a.ResponseNote is not null) { <p class="small">Note: @a.ResponseNote</p> }
+                        <div class="row-actions block">
+                            @if (!isClient && a.Status == AppointmentStatus.Pending && a.StartsAt > DateTime.Now) { <form asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="button button-primary button-small">Approve</button></form> }
+                            @if (!isClient && a.Status == AppointmentStatus.Approved && a.StartsAt <= DateTime.Now) { <form asp-action="Complete" asp-route-id="@a.Id" method="post"><button class="button button-primary button-small">Mark as completed</button></form> }
+                            <form asp-action="Cancel" asp-route-id="@a.Id" method="post" data-confirm="Cancel this appointment?"><button class="button button-danger button-small">Cancel appointment</button></form>
+                        </div>
+                        @if (!isClient)
+                        {
+                            <details class="chart-data"><summary>Move to another time</summary>
+                                <form class="form block" asp-action="Reschedule" method="post">
+                                    <input type="hidden" name="Id" value="@a.Id" />
+                                    <div class="form-row">
+                                        <div class="field"><label for="d-@a.Id">Date</label><input id="d-@a.Id" name="Date" type="date" value="@a.StartsAt.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                                        <div class="field"><label for="t-@a.Id">Time</label><input id="t-@a.Id" name="Time" type="time" value="@a.StartsAt.ToString("HH:mm")" min="07:00" max="19:30" required /></div>
+                                        <div class="field"><label for="l-@a.Id">Length</label><select id="l-@a.Id" name="DurationMinutes">@foreach (var m in new[] { 30, 45, 60 }) { <option value="@m" selected="@(m == a.DurationMinutes)">@m minutes</option> }</select></div>
+                                    </div>
+                                    <div class="field"><label for="n-@a.Id">Note to the client</label><input id="n-@a.Id" name="Note" maxlength="300" value="@a.ResponseNote" /></div>
+                                    <div><button class="button button-small">Save and approve</button></div>
+                                </form></details>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Finished</h2></div>
+            @if (Model.Past.Count == 0) { <p class="empty">Nothing here yet.</p> }
+            <ul class="list">
+                @foreach (var a in Model.Past) { <li class="split"><span>@a.StartsAt.ToString("d MMM yyyy, HH:mm") with @(isClient ? a.Professional.User.FullName : a.Client.User.FullName)</span><partial name="_StatusTag" model="a.Status" /></li> }
+            </ul>
+        </section>
+    </div>
+</div>

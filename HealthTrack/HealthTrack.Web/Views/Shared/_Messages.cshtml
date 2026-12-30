@@ -1,0 +1,8 @@
+@if (TempData["Success"] is string good)
+{
+    <p class="message message-good" role="status">@good</p>
+}
+@if (TempData["Error"] is string bad)
+{
+    <p class="message message-bad" role="alert">@bad</p>
+}

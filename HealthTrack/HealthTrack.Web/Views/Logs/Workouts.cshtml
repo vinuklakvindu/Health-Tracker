@@ -1,0 +1,57 @@
+@model LogPageViewModel<WorkoutLogForm, WorkoutLog>
+@{
+    ViewData["Title"] = "Log a workout";
+    var editing = Model.Form.Id != 0;
+    // Calories a minute for light, moderate and hard effort. site.js uses them for the live estimate.
+    string Rates(WorkoutCategory c) => string.Join(' ', Enum.GetValues<Intensity>().Select(i => (HealthMath.EstimateCalories(c, i, 1000, Model.WeightKg) / 1000.0).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+}
+<div class="page-head"><h1>@(editing ? "Change workout" : "Log a workout")</h1></div>
+<div class="columns form-left">
+    <form class="panel form" asp-action="Workouts" method="post">
+        <input type="hidden" asp-for="Form.Id" />
+        <div class="field"><label asp-for="Form.Activity"></label><input asp-for="Form.Activity" placeholder="Morning run" /><span asp-validation-for="Form.Activity"></span></div>
+        <fieldset class="picks">
+            <legend>Type</legend>
+            <div class="pick-grid">
+                @foreach (var c in Enum.GetValues<WorkoutCategory>()) { <label class="pick"><input type="radio" name="Form.Category" value="@c" checked="@(c == Model.Form.Category)" data-rates="@Rates(c)" /><partial name="_Icon" model="c.ToString()" />@c.ToLabel()</label> }
+            </div>
+            <span asp-validation-for="Form.Category"></span>
+        </fieldset>
+        <div class="field" data-amount>
+            <label asp-for="Form.DurationMinutes"></label>
+            <div class="stepper"><button type="button" data-step="-5" aria-label="5 minutes less">&minus;</button><input asp-for="Form.DurationMinutes" /><button type="button" data-step="5" aria-label="5 minutes more">+</button></div>
+            <input type="range" min="0" max="120" step="5" aria-label="Minutes, up to two hours" />
+            <div class="chips">@foreach (var m in new[] { 15, 30, 45, 60, 90 }) { <button type="button" data-set="@m">@m min</button> }</div>
+            <span asp-validation-for="Form.DurationMinutes"></span>
+        </div>
+        <fieldset class="picks">
+            <legend>Effort</legend>
+            <div class="segment">@foreach (var i in Enum.GetValues<Intensity>()) { <label><input type="radio" name="Form.Intensity" value="@i" checked="@(i == Model.Form.Intensity)" />@i</label> }</div>
+            <span asp-validation-for="Form.Intensity"></span>
+        </fieldset>
+        <div class="form-row">
+            <div class="field"><label asp-for="Form.Date"></label><input asp-for="Form.Date" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="Form.Date"></span></div>
+            <div class="field"><label asp-for="Form.CaloriesBurned">Calories burned</label><div class="unit"><input asp-for="Form.CaloriesBurned" placeholder="Estimate" /><span>kcal</span></div><span asp-validation-for="Form.CaloriesBurned"></span></div>
+        </div>
+        <p class="hint">@(editing ? "If you change the type, effort or minutes and leave the calories, we'll estimate them again." : "Leave the calories empty and we'll estimate them for you.")</p>
+        <div class="field"><label asp-for="Form.Notes"></label><input asp-for="Form.Notes" placeholder="How did it feel?" /><span asp-validation-for="Form.Notes"></span></div>
+        <div class="estimate"><div><b>Calories burned</b><p data-estimate-text>Estimated from your weight</p></div><strong class="num"><span data-estimate>0</span> <small>kcal</small></strong></div>
+        <div class="row-actions"><button class="button button-primary button-wide">Save workout</button>@if (editing) { <a class="button button-wide" asp-action="Workouts">Cancel</a> }</div>
+    </form>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent workouts</h2></div>
+        @if (Model.Entries.Count == 0) { <p class="empty">Nothing logged yet. Your first workout will show up here.</p> }
+        <ul class="entries">
+            @foreach (var l in Model.Entries)
+            {
+                <li class="@(l.Id == Model.Form.Id ? "is-editing" : "")">
+                    <span class="badge badge-blue"><partial name="_Icon" model="l.Category.ToString()" /></span>
+                    <div><strong>@l.Activity</strong><p>@l.Date.ToString("ddd d MMM"), @l.Intensity.ToString().ToLower() effort@(l.Notes is null ? "" : ". " + l.Notes)</p></div>
+                    <div class="value num"><b>@l.DurationMinutes</b> min<p>@l.CaloriesBurned kcal</p></div>
+                    <div class="row-actions"><a class="small" asp-action="Workouts" asp-route-edit="@l.Id">Change</a>
+                        <form asp-action="DeleteWorkout" asp-route-id="@l.Id" method="post" data-confirm="Delete this workout?"><button class="link-button link-danger small">Delete</button></form></div>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

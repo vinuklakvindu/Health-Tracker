@@ -1,0 +1,24 @@
+@model MyPlansViewModel
+@{ ViewData["Title"] = "My plans"; }
+<div class="page-head"><div><h1>My plans</h1><p>Written by your trainer. Ask for a change in an appointment.</p></div></div>
+<div class="columns">
+    <section class="panel"><div class="panel-head"><h2>@(Model.Workout?.Name ?? "Workout plan")</h2></div>
+        @if (Model.Workout is not null) { <partial name="_WorkoutPlan" model="Model.Workout" /> } else { <p class="empty">You don't have a workout plan yet.</p> }
+    </section>
+    <section class="panel"><div class="panel-head"><h2>@(Model.Diet?.Name ?? "Diet plan")</h2></div>
+        @if (Model.Diet is not null) { <partial name="_DietPlan" model="Model.Diet" /> } else { <p class="empty">You don't have a diet plan yet.</p> }
+    </section>
+</div>
+@if (Model.OldWorkouts.Count + Model.OldDiets.Count > 0)
+{
+    <section class="panel block">
+        <div class="panel-head"><h2>Earlier plans</h2></div>
+        <table>
+            <thead><tr><th>Plan</th><th>Kind</th><th>Started</th><th>Trainer</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.OldWorkouts) { <tr><td>@p.Name</td><td>Workout</td><td>@p.StartDate.ToString("d MMM yyyy")</td><td>@p.Trainer.User.FullName</td></tr> }
+                @foreach (var p in Model.OldDiets) { <tr><td>@p.Name</td><td>Diet</td><td>@p.StartDate.ToString("d MMM yyyy")</td><td>@p.Trainer.User.FullName</td></tr> }
+            </tbody>
+        </table>
+    </section>
+}

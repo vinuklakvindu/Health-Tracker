@@ -1,0 +1,47 @@
+@model LogPageViewModel<MealLogForm, MealLog>
+@{ ViewData["Title"] = "Log a meal"; var editing = Model.Form.Id != 0; }
+<div class="page-head"><h1>@(editing ? "Change meal" : "Log a meal")</h1></div>
+<div class="columns form-left">
+    <form class="panel form" asp-action="Meals" method="post">
+        <input type="hidden" asp-for="Form.Id" />
+        <fieldset class="picks picks-meal">
+            <legend>Meal</legend>
+            <div class="pick-grid">
+                @foreach (var t in Enum.GetValues<MealType>()) { <label class="pick"><input type="radio" name="Form.MealType" value="@t" checked="@(t == Model.Form.MealType)" /><partial name="_Icon" model="t.ToString()" />@t</label> }
+            </div>
+            <span asp-validation-for="Form.MealType"></span>
+        </fieldset>
+        <div class="field"><label asp-for="Form.Description"></label><input asp-for="Form.Description" placeholder="Oats with banana" /><span asp-validation-for="Form.Description"></span></div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Form.Calories"></label><div class="unit"><input asp-for="Form.Calories" required /><span>kcal</span></div><span asp-validation-for="Form.Calories"></span></div>
+            <div class="field"><label asp-for="Form.Date"></label><input asp-for="Form.Date" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="Form.Date"></span></div>
+        </div>
+        <div class="form-row three">
+            <div class="field"><label asp-for="Form.ProteinGrams">Protein</label><div class="unit"><input asp-for="Form.ProteinGrams" /><span>g</span></div><span asp-validation-for="Form.ProteinGrams"></span></div>
+            <div class="field"><label asp-for="Form.CarbsGrams">Carbs</label><div class="unit"><input asp-for="Form.CarbsGrams" /><span>g</span></div><span asp-validation-for="Form.CarbsGrams"></span></div>
+            <div class="field"><label asp-for="Form.FatGrams">Fat</label><div class="unit"><input asp-for="Form.FatGrams" /><span>g</span></div><span asp-validation-for="Form.FatGrams"></span></div>
+        </div>
+        <div class="field" data-mix><div class="mix" aria-hidden="true"><i></i><i></i><i></i></div><div class="split"><p class="hint">Protein, carbs and fat are optional.</p><button type="button" class="link-button small" hidden>Use as calories</button></div></div>
+        <div class="row-actions"><button class="button button-primary button-wide">Save meal</button>@if (editing) { <a class="button button-wide" asp-action="Meals">Cancel</a> }</div>
+    </form>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent meals</h2>@if (Model.DailyCalorieTarget is { } target) { <span class="muted small">Your plan: @target.ToString("N0") kcal a day</span> }</div>
+        @if (Model.Entries.Count == 0) { <p class="empty">Nothing logged yet. Your first meal will show up here.</p> }
+        @foreach (var day in Model.Entries.GroupBy(l => l.Date))
+        {
+            <h3 class="day-title"><span>@day.Key.ToString("dddd d MMMM")</span><span class="num">@day.Sum(l => l.Calories).ToString("N0") kcal</span></h3>
+            <ul class="entries">
+                @foreach (var l in day)
+                {
+                    <li class="@(l.Id == Model.Form.Id ? "is-editing" : "")">
+                        <span class="badge badge-amber"><partial name="_Icon" model="l.MealType.ToString()" /></span>
+                        <div><strong>@l.Description</strong><p>@l.MealType@(l.ProteinGrams is null && l.CarbsGrams is null && l.FatGrams is null ? "" : $", {l.ProteinGrams ?? 0} g protein, {l.CarbsGrams ?? 0} g carbs, {l.FatGrams ?? 0} g fat")</p></div>
+                        <div class="value num"><b>@l.Calories</b> kcal</div>
+                        <div class="row-actions"><a class="small" asp-action="Meals" asp-route-edit="@l.Id">Change</a>
+                            <form asp-action="DeleteMeal" asp-route-id="@l.Id" method="post" data-confirm="Delete this meal?"><button class="link-button link-danger small">Delete</button></form></div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

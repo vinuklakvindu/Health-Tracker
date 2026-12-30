@@ -1,0 +1,17 @@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        403 => ("You can't open this page", "It belongs to someone else or to a different kind of account."),
+        404 => ("Page not found", "The address may be wrong, or the item was deleted."),
+        429 => ("Too many attempts", "Wait a minute, then try again."),
+        400 => ("The form has expired", "Go back, reload the page and send it again."),
+        _ => ("Something went wrong", "Your last action may not have been saved. Go back and try again.")
+    };
+    ViewData["Title"] = title;
+}
+<div class="@(User.Identity?.IsAuthenticated == true ? "panel" : "entry")">
+    <h1>@title</h1>
+    <p class="muted">@text</p>
+    <p class="block"><a class="button button-primary" asp-controller="Home" asp-action="Index">Go to the start page</a></p>
+</div>

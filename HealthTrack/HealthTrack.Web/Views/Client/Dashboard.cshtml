@@ -1,0 +1,162 @@
+@model ClientDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var now = DateTime.Now;
+    var greeting = now.Hour < 12 ? "Good morning," : now.Hour < 18 ? "Good afternoon," : "Good evening,";
+    var planned = Model.Week.Count(d => d.WorkoutPlanned || d.WorkoutLogged);
+    var done = Model.Week.Count(d => d.WorkoutLogged);
+    var doneToday = Model.Week.Any(d => d.Date == DateTime.Today && d.WorkoutLogged);
+    var progress = Model.Progress;
+    // The newest value of each kind. A client can leave any of them empty except the weight.
+    var pulse = progress.Metrics.LastOrDefault(m => m.RestingHeartRate is not null)?.RestingHeartRate;
+    var firstPulse = progress.Metrics.FirstOrDefault(m => m.RestingHeartRate is not null)?.RestingHeartRate;
+    var pressure = progress.Metrics.LastOrDefault(m => m.SystolicPressure is not null);
+    var nights = progress.Metrics.Where(m => m.SleepHours is not null).TakeLast(8).ToList();
+    var target = Model.DietPlan?.DailyCalorieTarget;
+    var eaten = Model.CaloriesEatenToday;
+    var burned = progress.CaloriesBurnedPerWeek;
+
+    // Today, from six in the morning to ten at night
+    const double from = 6, to = 22;
+    string At(TimeSpan time) => FormattableString.Invariant($"left:{Math.Clamp((time.TotalHours - from) / (to - from), 0, 1) * 100:0.#}%");
+    var meals = Model.DietPlan is { } plan && plan.StartDate <= DateTime.Today && plan.EndDate >= DateTime.Today ? plan.Meals.OrderBy(m => m.TimeOfDay).ToList() : new List<PlanMeal>();
+    var visits = Model.Appointments.Where(a => a.StartsAt.Date == DateTime.Today).ToList();
+    bool Eaten(MealType type) => Model.MealsToday.Any(m => m.MealType == type);
+}
+<div class="page-head">
+    <div>
+        <h1><span class="hello">@greeting</span> @Model.Client.User.FullName.Split(' ')[0]</h1>
+        <p>@(planned == 0 ? "Nothing is planned this week yet." : done == planned ? "Every workout this week is done." : $"{done} of {planned} workouts done this week.")</p>
+    </div>
+    <div class="head-actions"><a class="button" asp-controller="Logs" asp-action="Meals">Log a meal</a><a class="button button-primary" asp-controller="Logs" asp-action="Workouts">Log a workout</a></div>
+</div>
+
+<div class="overview">
+    <section class="body-stage" data-figure-stage aria-label="Latest measurements">
+        <canvas data-figure="stand" data-crop="bust" data-yaw=".5" aria-hidden="true"></canvas>
+        <svg data-lines aria-hidden="true"></svg>
+        @if (nights.Count > 0) { <div class="callout" data-anchor="head"><span>Sleep</span><strong class="num">@nights[^1].SleepHours!.Value.ToString("0.0") <small>hours</small></strong></div> }
+        @if (pressure is not null) { <div class="callout" data-anchor="arm"><span>Blood pressure</span><strong class="num">@pressure.SystolicPressure/@pressure.DiastolicPressure</strong></div> }
+        @if (pulse is not null) { <div class="callout" data-anchor="heart" data-rate="@pulse"><span>Resting heart rate</span><strong class="num">@pulse <small>bpm</small></strong></div> }
+        @if (progress.CurrentBmi is { } bmi) { <div class="callout" data-anchor="waist"><span>BMI</span><strong class="num">@bmi.ToString("0.0")</strong><span>@HealthMath.BmiGroup(bmi)</span></div> }
+    </section>
+
+    <div class="tiles">
+        <a class="tile tile-green" asp-action="Progress">
+            <span class="tile-head">Weight <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@(progress.CurrentWeight?.ToString("0.0") ?? "-")<small>kg</small></span>
+            <p>@if (progress.WeightChange is { } change) { <span class="pill num">@change.ToString("+0.0;-0.0;0.0") kg in @progress.Weeks weeks</span> } else { <text>Log again to see a change</text> }</p>
+            <span class="tile-art"><svg class="spark" viewBox="0 0 200 72" preserveAspectRatio="none" aria-hidden="true"><path d="@Spark.Line(progress.Weight.Select(p => p.Value), 200, 72)" /></svg></span>
+        </a>
+        <a class="tile tile-orange" asp-action="Progress">
+            <span class="tile-head">Burned this week <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@burned[^1].Value.ToString("N0")<small>kcal</small></span>
+            <span class="tile-art bars" aria-hidden="true">@{ var b = 0; }@foreach (var h in Spark.Bars(burned.Select(p => p.Value))) { <i style="--h:@h%;--i:@(b++)"></i> }</span>
+        </a>
+        <a class="tile" asp-action="Progress">
+            <span class="tile-head">Resting heart rate <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@(pulse?.ToString() ?? "-")<small>bpm</small></span>
+            <span class="tile-art">@if (progress.HeartRate.Count > 1) { <svg class="spark" viewBox="0 0 200 72" preserveAspectRatio="none" aria-hidden="true"><path d="@Spark.Line(progress.HeartRate.Select(p => p.Value), 200, 72)" /></svg> } else { <span class="muted small">Add it when you log measurements</span> }</span>
+        </a>
+        <a class="tile" asp-controller="Logs" asp-action="Measurements">
+            <span class="tile-head">Sleep <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@(nights.Count > 0 ? nights[^1].SleepHours!.Value.ToString("0.0") : "-")<small>hours</small></span>
+            @if (nights.Count > 1)
+            {
+                <p>Average @nights.Average(m => m.SleepHours!.Value).ToString("0.0") hours</p>
+                <span class="tile-art bars bars-sleep" aria-hidden="true">@{ var n = 0; }@foreach (var h in Spark.Bars(nights.Select(m => m.SleepHours!.Value))) { <i style="--h:@h%;--i:@(n++)"></i> }</span>
+            }
+        </a>
+        <a class="tile" asp-controller="Logs" asp-action="Meals">
+            <span class="tile-head">Eaten today <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@eaten.ToString("N0")<small>kcal</small></span>
+            @if (target is { } limit)
+            {
+                <p>@(eaten > limit ? $"{eaten - limit:N0} kcal over {limit:N0}" : $"{limit - eaten:N0} of {limit:N0} kcal left")</p>
+                <span class="tile-art"><svg class="gauge" viewBox="0 0 160 88" aria-hidden="true"><path d="M12 78a68 68 0 0 1 136 0" />@if (eaten > 0) { <path class="@(eaten > limit ? "over" : "")" pathLength="100" style="--v:@Math.Min(100, 100 * eaten / limit)" d="M12 78a68 68 0 0 1 136 0" /> }</svg></span>
+            }
+            else { <p class="tile-art">No daily target yet</p> }
+        </a>
+        <a class="tile" asp-action="Plans">
+            <span class="tile-head">Plan followed <partial name="_Icon" model='"open"' /></span>
+            <span class="tile-value num">@(progress.PlanAdherencePercent?.ToString() ?? "-")<small>%</small></span>
+            <p>Planned days, last 4 weeks</p>
+            <span class="tile-art"><span class="track" style="display:block" aria-hidden="true"><i style="width:@(progress.PlanAdherencePercent ?? 0)%"></i></span></span>
+        </a>
+    </div>
+</div>
+
+<section class="week block" aria-label="This week"><partial name="_WeekBar" model="Model.Week" /></section>
+
+<div class="columns">
+    <div class="stack">
+    <section class="panel">
+        <div class="panel-head"><h2>Today's timeline</h2><a class="small" asp-controller="Logs" asp-action="Meals">Log a meal</a></div>
+        <div class="day-track" aria-hidden="true">
+            @for (var h = (int)from; h <= to; h += 4) { <span class="hour num" style="@At(TimeSpan.FromHours(h))">@h.ToString("00"):00</span> }
+            @foreach (var m in meals) { <span class="spot @(Eaten(m.MealType) ? "spot-done" : "")" style="@At(m.TimeOfDay)"><partial name="_Icon" model="m.MealType.ToString()" /></span> }
+            @foreach (var a in visits) { <span class="spot spot-visit" style="@At(a.StartsAt.TimeOfDay)"><partial name="_Icon" model='"calendar"' /></span> }
+            <span class="now num" style="@At(now.TimeOfDay)">@now.ToString("HH:mm")</span>
+        </div>
+        <ul class="agenda">
+            @foreach (var a in visits) { <li><span class="badge badge-green"><partial name="_Icon" model='"calendar"' /></span><div><strong>@a.Professional.User.FullName</strong><p><time>@a.StartsAt.ToString("HH:mm")</time>, @a.Mode.ToLabel().ToLower()</p></div><partial name="_StatusTag" model="a.Status" /></li> }
+            @foreach (var m in meals)
+            {
+                <li><span class="badge badge-amber"><partial name="_Icon" model="m.MealType.ToString()" /></span><div><strong>@m.Description</strong><p><time>@m.TimeOfDay.ToString(@"hh\:mm")</time>, @m.MealType.ToString().ToLower(), @m.Calories kcal</p></div>
+                    @if (Eaten(m.MealType)) { <span class="tag tag-good">Logged</span> } else if (m.TimeOfDay <= now.TimeOfDay) { <span class="tag tag-wait">Not logged</span> } else { <span class="tag">Later</span> }</li>
+            }
+        </ul>
+        @if (meals.Count + visits.Count == 0) { <p class="empty">You don't have a diet plan for today. You've logged @eaten kcal.</p> }
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Weight, last @progress.Weeks weeks</h2><a class="small" asp-action="Progress">All trends</a></div>
+        @if (progress.Weight.Count > 1) { <partial name="_Chart" model="@ChartModel.Single("weight", "line", "Weight", "kg", "--green", progress.Weight, Model.Client.TargetWeightKg)" /> }
+        else { <p class="empty">The trend starts with your second measurement. <a asp-controller="Logs" asp-action="Measurements">Log measurements</a></p> }
+    </section>
+    </div>
+    <div class="stack">
+    <section class="panel">
+        <div class="panel-head"><h2>Today's workout</h2>@if (Model.WorkoutPlan is not null) { <a class="small" asp-action="Plans">See the whole plan</a> }</div>
+        @if (Model.TodaysExercises.Count > 0)
+        {
+            <ul class="agenda">
+                @foreach (var x in Model.TodaysExercises)
+                {
+                    <li><span class="badge badge-blue"><partial name="_Icon" model="x.Category.ToString()" /></span><div><strong>@x.Name</strong><p>@(x.Sets is null ? x.Category.ToLabel() : x.Reps is null ? $"{x.Sets} sets" : $"{x.Sets} x {x.Reps}")</p></div><span class="muted num">@x.DurationMinutes min</span></li>
+                }
+            </ul>
+            <p class="block">
+                @if (doneToday) { <span class="tag tag-good">Logged for today</span> }
+                else
+                {
+                    <a class="button button-primary" asp-controller="Logs" asp-action="Workouts" asp-route-activity="@string.Join(" and ", Model.TodaysExercises.Take(2).Select(x => x.Name))"
+                       asp-route-category="@Model.TodaysExercises[0].Category" asp-route-minutes="@Model.TodaysExercises.Sum(x => x.DurationMinutes)">Log this workout</a>
+                }
+            </p>
+        }
+        else if (Model.WorkoutPlan is null) { <p class="empty">You don't have a workout plan yet. @(Model.Client.Trainer is null ? "You can log workouts while you wait for an administrator to match you with a trainer." : $"{Model.Client.Trainer.User.FullName} can write one for you.")</p> }
+        else { <p class="empty">Rest day. Nothing is planned for @DateTime.Today.DayOfWeek.</p> }
+    </section>
+
+        <section class="panel" id="feedback">
+            <div class="panel-head"><h2>Recent insights</h2></div>
+            <ul class="agenda">
+                @foreach (var f in Model.Feedback) { <li><span class="badge badge-blue"><partial name="_Icon" model='"chat"' /></span><div>@f.Message<p>@f.Trainer.User.FullName, @f.CreatedAt.ToString("d MMM")</p></div></li> }
+                @if (progress.CurrentWeight is { } weight && Model.Client.TargetWeightKg is { } goal) { <li><span class="badge badge-green"><partial name="_Icon" model='"target"' /></span><div>@(Math.Abs(weight - goal) < 0.5m ? "You are at your target weight" : $"{Math.Abs(weight - goal):0.0} kg from your target weight")<p>Target @goal.ToString("0.#") kg</p></div></li> }
+                @if (pulse is not null && firstPulse is not null && pulse != firstPulse) { <li><span class="badge badge-rose"><partial name="_Icon" model='"heart"' /></span><div>Resting heart rate is @Math.Abs(pulse.Value - firstPulse.Value) bpm @(pulse < firstPulse ? "lower" : "higher")<p>Compared with your first entry in the last @progress.Weeks weeks</p></div></li> }
+            </ul>
+            @if (Model.Feedback.Count == 0) { <p class="empty block">No feedback from a trainer yet.</p> }
+        </section>
+        <section class="panel">
+            <div class="panel-head"><h2>Next appointments</h2><a class="small" asp-controller="Appointments" asp-action="Index">Book or change</a></div>
+            @if (Model.Appointments.Count == 0) { <p class="empty">Nothing booked.</p> }
+            <ul class="agenda">
+                @foreach (var a in Model.Appointments)
+                {
+                    <li><span class="badge"><partial name="_Icon" model='"calendar"' /></span><div><strong>@a.StartsAt.ToString("ddd d MMM, HH:mm")</strong><p>@a.Professional.User.FullName, @a.Mode.ToLabel().ToLower()</p></div><partial name="_StatusTag" model="a.Status" /></li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>

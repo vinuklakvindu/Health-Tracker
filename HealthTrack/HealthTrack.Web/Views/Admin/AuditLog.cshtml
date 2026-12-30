@@ -1,0 +1,7 @@
+@model List<AuditEntry>
+@{ ViewData["Title"] = "Audit log"; }
+<div class="page-head"><div><h1>Audit log</h1><p>The latest 200 sign-ins and security events.</p></div></div>
+<section class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Time</th><th>Action</th><th>Detail</th><th>Address</th></tr></thead>
+    <tbody>@foreach (var a in Model) { <tr><td class="num">@a.CreatedAt.ToString("d MMM yyyy, HH:mm:ss")</td><td><strong>@a.Action</strong></td><td>@a.Detail</td><td class="num">@a.IpAddress</td></tr> }</tbody>
+</table></div></section>

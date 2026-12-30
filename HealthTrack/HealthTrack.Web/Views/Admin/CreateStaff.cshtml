@@ -1,0 +1,14 @@
+@model CreateStaffViewModel
+@{ ViewData["Title"] = "Create staff account"; }
+<div class="page-head"><div><h1>Create staff account</h1><p>For trainers, healthcare professionals and administrators. Clients register themselves.</p></div></div>
+<div class="columns"><form class="panel form" asp-action="CreateStaff" method="post">
+    <div class="field"><label asp-for="Role"></label><select asp-for="Role" data-role-choice><option value="Trainer">Trainer or healthcare professional</option><option value="Administrator">Administrator</option></select><span asp-validation-for="Role"></span></div>
+    <div class="field"><label asp-for="FullName"></label><input asp-for="FullName" autocomplete="off" /><span asp-validation-for="FullName"></span></div>
+    <div class="field"><label asp-for="Email"></label><input asp-for="Email" autocomplete="off" /><span asp-validation-for="Email"></span></div>
+    <div class="field"><label asp-for="Password"></label><input asp-for="Password" autocomplete="new-password" /><span asp-validation-for="Password"></span><span class="hint">Ask them to change it after the first sign-in.</span></div>
+    <div class="form-row" data-role-fields="Trainer">
+        <div class="field"><label asp-for="ProfessionalType"></label><select asp-for="ProfessionalType" asp-items="Html.GetEnumSelectList<ProfessionalType>()"></select></div>
+        <div class="field"><label asp-for="Specialisation"></label><input asp-for="Specialisation" /><span asp-validation-for="Specialisation"></span></div>
+    </div>
+    <div class="row-actions"><button class="button button-primary">Create account</button><a class="button" asp-action="Users">Cancel</a></div>
+</form></div>

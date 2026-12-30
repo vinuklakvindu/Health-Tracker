@@ -1,0 +1,15 @@
+@model AssignmentsViewModel
+@{ ViewData["Title"] = "Trainer assignments"; }
+<div class="page-head"><div><h1>Trainer assignments</h1><p>A trainer can only open the health data of clients assigned to them.</p></div></div>
+<section class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Client</th><th>Goal</th><th>Trainer now</th><th>Assign to</th></tr></thead>
+    <tbody>
+        @foreach (var c in Model.Clients)
+        {
+            <tr><td><div class="person"><partial name="_Avatar" model="c.User.FullName" /><strong>@c.User.FullName</strong></div></td><td>@c.Goal.ToLabel()</td><td>@if (c.Trainer is null) { <span class="tag tag-wait">Nobody</span> } else { @c.Trainer.User.FullName }</td>
+                <td><form class="row-actions" asp-action="Assign" method="post"><input type="hidden" name="clientId" value="@c.UserId" />
+                    <select name="trainerId" aria-label="Trainer for @c.User.FullName" style="width:auto"><option value="">Nobody</option>@foreach (var t in Model.Trainers) { <option value="@t.UserId" selected="@(t.UserId == c.TrainerId)">@t.User.FullName (@t.Clients.Count)</option> }</select>
+                    <button class="button">Assign</button></form></td></tr>
+        }
+    </tbody>
+</table></div></section>

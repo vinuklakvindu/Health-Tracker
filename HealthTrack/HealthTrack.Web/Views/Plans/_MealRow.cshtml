@@ -1,0 +1,10 @@
+@model PlanMealForm
+@{ var i = (string)ViewData["Index"]!; var n = $"Meals[{i}]"; }
+<div class="editor-row meal">
+    <input type="hidden" name="Meals.Index" value="@i" />
+    <div class="field"><label for="m-type-@i">Meal</label><select id="m-type-@i" name="@(n).MealType">@foreach (var t in Enum.GetValues<MealType>()) { <option value="@t" selected="@(t == Model.MealType)">@t</option> }</select></div>
+    <div class="field"><label for="m-time-@i">Time</label><input id="m-time-@i" name="@(n).TimeOfDay" value="@Model.TimeOfDay.ToString(@"hh\:mm")" type="time" required /></div>
+    <div class="field"><label for="m-what-@i">What to eat</label><input id="m-what-@i" name="@(n).Description" value="@Model.Description" required maxlength="200" /></div>
+    <div class="field"><label for="m-kcal-@i">Calories</label><input id="m-kcal-@i" name="@(n).Calories" value="@Model.Calories" type="number" min="1" max="3000" required /></div>
+    <button class="button button-danger" type="button" data-remove>Remove</button>
+</div>

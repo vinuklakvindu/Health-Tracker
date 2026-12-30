@@ -1,0 +1,25 @@
+@model IReadOnlyList<ClientSummary>
+<div class="table-wrap">
+    <table>
+        <thead><tr><th>Client</th><th>Goal</th>@if (User.IsInRole("Administrator")) { <th>Trainer</th> }<th class="right">Weight</th><th class="right">Change</th><th class="right">BMI</th><th class="right">Workouts, 7 days</th><th>Plan followed</th><th>Last activity</th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><div class="person"><partial name="_Avatar" model="c.Name" />
+                        @if (User.IsInRole("Trainer")) { <a asp-controller="Trainer" asp-action="Client" asp-route-id="@c.ClientId"><strong>@c.Name</strong></a> }
+                        else { <a asp-controller="Reports" asp-action="Client" asp-route-id="@c.ClientId"><strong>@c.Name</strong></a> }
+                    </div></td>
+                    <td>@c.Goal.ToLabel()</td>
+                    @if (User.IsInRole("Administrator")) { <td>@(c.TrainerName ?? "None")</td> }
+                    <td class="right num">@(c.CurrentWeight?.ToString("0.0") ?? "-") kg</td>
+                    <td class="right num">@(c.WeightChange?.ToString("+0.0;-0.0;0.0") ?? "-")</td>
+                    <td class="right num">@(c.Bmi?.ToString("0.0") ?? "-")</td>
+                    <td class="right num">@c.WorkoutsLast7Days</td>
+                    <td class="num">@if (c.AdherencePercent is { } followed) { <div class="split" style="align-items:center"><div class="meter meter-green" style="flex:1" aria-hidden="true"><i style="width:@(followed)%"></i></div><span>@(followed)%</span></div> } else { <text>No plan yet</text> }</td>
+                    <td>@if (c.NeedsAttention) { <span class="tag tag-wait">@(c.LastActivity?.ToString("d MMM") ?? "Never")</span> } else { @c.LastActivity!.Value.ToString("d MMM") }</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

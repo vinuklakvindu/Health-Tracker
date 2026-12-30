@@ -1,0 +1,4 @@
+@model int
+<a class="icon-button" asp-controller="Notifications" asp-action="Index" data-bell="@Url.Action("Unread", "Notifications")" title="Notifications">
+    <partial name="_Icon" model='"bell"' /><span class="visually-hidden">Notifications, unread:</span> <span class="bell-count num" hidden="@(Model == 0)">@Model</span>
+</a>

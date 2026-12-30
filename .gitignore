@@ -1,0 +1,14 @@
+# Build output
+bin/
+obj/
+
+# Editor files
+.vs/
+.vscode/
+*.user
+
+# Local databases, logs and Word lock files
+*.mdf
+*.ldf
+*.log
+~$*

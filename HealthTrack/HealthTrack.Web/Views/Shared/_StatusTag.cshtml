@@ -1,0 +1,2 @@
+@model AppointmentStatus
+<span class="tag @(Model switch { AppointmentStatus.Pending => "tag-wait", AppointmentStatus.Cancelled => "tag-bad", _ => "tag-good" })">@Model</span>

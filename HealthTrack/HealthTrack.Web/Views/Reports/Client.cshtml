@@ -1,0 +1,10 @@
+@model ProgressViewModel
+@{ ViewData["Title"] = "Report for " + Model.Client.User.FullName; }
+<div class="page-head">
+    <div><h1>@Model.Client.User.FullName</h1><p>Progress report, last @Model.Weeks weeks, made on @DateTime.Today.ToString("d MMMM yyyy"). Trainer: @(Model.Client.Trainer?.User.FullName ?? "none"). Goal: @Model.Client.Goal.ToLabel().ToLower().</p></div>
+    <div class="head-actions">
+        <form method="get"><label class="visually-hidden" for="weeks">Period</label><select id="weeks" name="weeks" data-auto-submit>@foreach (var w in new[] { 4, 8, 12, 26 }) { <option value="@w" selected="@(w == Model.Weeks)">@w weeks</option> }</select></form>
+        <button class="button button-primary" type="button" data-print>Print or save as PDF</button>
+    </div>
+</div>
+<partial name="_ProgressCharts" model="Model" />

@@ -1,0 +1,74 @@
+@{
+    ViewData["Title"] = "Track workouts, meals and health";
+    // The same formula the app uses when a client logs a workout
+    int Burned(WorkoutCategory type) => HealthMath.EstimateCalories(type, Intensity.Moderate, 30, 70);
+}
+<section class="hero" data-figure-stage>
+    <div class="hero-text">
+        <h1>Every logged day adds a plate</h1>
+        <p>Log your workouts, meals and measurements in one place. Your trainer sees the same figures, writes your plan and helps you keep going.</p>
+        <div class="hero-actions">
+            <a class="button button-primary" asp-controller="Account" asp-action="Register">Create account</a>
+            <a class="button" asp-controller="Account" asp-action="Login">Sign in</a>
+        </div>
+    </div>
+    <div class="hero-body" aria-hidden="true"><canvas data-figure="lift" data-yaw=".62"></canvas></div>
+    <div class="hero-side">
+        <div class="tile tile-orange">
+            <div class="tile-head"><span>Half an hour of <span data-out="name">lifting</span></span></div>
+            <div class="tile-value num"><span data-out="kcal">@Burned(WorkoutCategory.Strength)</span><small>kcal</small></div>
+            <p class="tile-art">Estimated for a person who weighs 70 kg</p>
+        </div>
+        <div class="tile tile-white-glass" aria-hidden="true">
+            <div class="tile-head">One plate a day</div>
+            <div class="tile-art reps" data-days><i style="--c:#e0607a"></i><i style="--c:#5570e0"></i><i style="--c:#f0a02e"></i><i style="--c:#35a06c"></i></div>
+        </div>
+    </div>
+    <div class="hero-pick">
+        <div data-activities role="group" aria-label="What the figure does">
+            <button type="button" data-activity="lift" data-name="lifting" data-kcal="@Burned(WorkoutCategory.Strength)" aria-pressed="true"><partial name="_Icon" model='"Strength"' />Lift</button>
+            <button type="button" data-activity="run" data-name="running" data-kcal="@Burned(WorkoutCategory.Running)" aria-pressed="false"><partial name="_Icon" model='"Running"' />Run</button>
+            <button type="button" data-activity="stretch" data-name="yoga" data-kcal="@Burned(WorkoutCategory.Yoga)" aria-pressed="false"><partial name="_Icon" model='"Yoga"' />Stretch</button>
+        </div>
+        <button class="icon-button" type="button" data-pause aria-pressed="false" aria-label="Pause the animation"><partial name="_Icon" model='"pause"' /></button>
+    </div>
+</section>
+
+<section class="day" data-day>
+    <h2>One day with HealthTrack</h2>
+    <p>An example of how a client and a trainer use it together.</p>
+    <ol>
+        <li style="--c:#5570e0;--w:#e9edfd">
+            <time>06:45</time>
+            <div class="scene"><div class="mini split"><span><strong>Squat</strong><br /><span class="muted">4 x 8</span></span><span class="num">20 min</span></div><div class="mini split"><span><strong>Row</strong><br /><span class="muted">3 x 10</span></span><span class="num">15 min</span></div></div>
+            <h3>See today's plan</h3><p>Your trainer wrote it, so you know what to do.</p>
+        </li>
+        <li style="--c:#e08a1e;--w:#fdf0dc">
+            <time>12:30</time>
+            <div class="scene"><div class="mini"><div class="split"><strong>Rice and chicken</strong><span class="num">620 kcal</span></div><div class="meter"><i style="width:58%"></i></div><p class="muted small">1,160 of 2,000 kcal today</p></div></div>
+            <h3>Log lunch</h3><p>Your calories count towards the target in your diet plan.</p>
+        </li>
+        <li style="--c:#d9506a;--w:#fde8ec">
+            <time>18:10</time>
+            <div class="scene"><div class="mini"><strong>New message</strong><p>Good depth on the squats today. Add 2.5 kg next week.</p></div></div>
+            <h3>Hear from your trainer</h3><p>They see your logs and can answer the same day.</p>
+        </li>
+        <li style="--c:#2f9e68;--w:#def4e8">
+            <time>21:30</time>
+            <div class="scene"><div class="mini"><span class="muted">Weight, 8 weeks</span><br /><b class="big num">71.4</b> kg
+                <svg class="spark" viewBox="0 0 200 76" preserveAspectRatio="none" aria-hidden="true"><path d="@Spark.Line(new[] { 74.2m, 74.0m, 73.5m, 73.6m, 72.8m, 72.3m, 71.9m, 71.4m }, 200, 76)" /></svg></div></div>
+            <h3>See your progress</h3><p>Weight, BMI and heart rate turn into simple charts.</p>
+        </li>
+    </ol>
+</section>
+
+<section class="who">
+    <h2>Who uses HealthTrack</h2>
+    <dl>
+        <div><span class="badge badge-blue"><partial name="_Icon" model='"Running"' /></span><dt>Clients</dt><dd>See today's workout and meals, log what you did, watch your weight, BMI and calories change, and book time with a trainer or healthcare professional.</dd></div>
+        <div><span class="badge badge-amber"><partial name="_Icon" model='"plan"' /></span><dt>Trainers</dt><dd>Write workout and diet plans for each client, answer appointment requests, spot who has gone quiet and send feedback.</dd></div>
+        <div><span class="badge badge-green"><partial name="_Icon" model='"shield"' /></span><dt>Administrators</dt><dd>Approve trainers, match them with clients, and check how much the system is used.</dd></div>
+    </dl>
+</section>
+
+<section class="closing"><h2>Log your first day</h2><a class="button button-primary" asp-controller="Account" asp-action="Register">Create account</a></section>

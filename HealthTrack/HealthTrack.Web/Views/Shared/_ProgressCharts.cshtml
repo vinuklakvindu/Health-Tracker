@@ -1,0 +1,20 @@
+@model ProgressViewModel
+<dl class="figures">
+    <div><dt>Weight now</dt><dd class="num">@(Model.CurrentWeight?.ToString("0.0") ?? "-") <small>kg</small></dd><p>@(Model.WeightChange is { } c ? $"{c:+0.0;-0.0;0.0} kg in this period" : "Not enough measurements")</p></div>
+    <div><dt>BMI</dt><dd class="num">@(Model.CurrentBmi?.ToString("0.0") ?? "-")</dd><p>@(Model.CurrentBmi is { } b ? HealthMath.BmiGroup(b) : "")</p></div>
+    <div><dt>Workouts</dt><dd class="num">@Model.WorkoutCount</dd><p>@((Model.TotalMinutes / 60.0).ToString("0")) hours in total</p></div>
+    <div><dt>Calories burned</dt><dd class="num">@Model.TotalCaloriesBurned.ToString("N0")</dd><p>From logged workouts</p></div>
+    <div><dt>Plan followed</dt><dd class="num">@(Model.PlanAdherencePercent is null ? "-" : Model.PlanAdherencePercent + "%")</dd><p>Last 4 weeks</p></div>
+</dl>
+<div class="columns">
+    <section class="panel"><div class="panel-head"><h2>Weight</h2></div>
+        @if (Model.Weight.Count > 1) { <partial name="_Chart" model="@ChartModel.Single("p-weight", "line", "Weight", "kg", "--blue", Model.Weight, Model.Client.TargetWeightKg)" /> } else { <p class="empty">Needs at least two measurements.</p> }</section>
+    <section class="panel"><div class="panel-head"><h2>BMI</h2></div>
+        @if (Model.Bmi.Count > 1) { <partial name="_Chart" model="@ChartModel.Single("p-bmi", "line", "BMI", "", "--green", Model.Bmi)" /> } else { <p class="empty">Needs at least two measurements.</p> }</section>
+    <section class="panel"><div class="panel-head"><h2>Calories burned each week</h2></div>
+        <partial name="_Chart" model="@ChartModel.Single("p-burned", "bar", "Burned", "kcal", "--blue", Model.CaloriesBurnedPerWeek)" /></section>
+    <section class="panel"><div class="panel-head"><h2>Calories eaten, last 14 days</h2></div>
+        <partial name="_Chart" model="@ChartModel.Single("p-eaten", "bar", "Eaten", "kcal", "--yellow", Model.CaloriesEatenPerDay, Model.CalorieTarget, "Daily target")" /></section>
+    <section class="panel"><div class="panel-head"><h2>Resting heart rate</h2></div>
+        @if (Model.HeartRate.Count > 1) { <partial name="_Chart" model="@ChartModel.Single("p-heart", "line", "Heart rate", "bpm", "--red", Model.HeartRate)" /> } else { <p class="empty">Add your heart rate when you log measurements.</p> }</section>
+</div>

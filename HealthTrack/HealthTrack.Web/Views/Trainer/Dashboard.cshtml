@@ -1,0 +1,29 @@
+@model TrainerDashboardViewModel
+@{ ViewData["Title"] = "My clients"; var quiet = Model.Clients.Where(c => c.NeedsAttention).ToList(); }
+<div class="page-head"><div><h1>My clients</h1><p>@Model.Trainer.ProfessionalType.ToLabel(), @Model.Trainer.Specialisation.ToLower()</p></div></div>
+@if (quiet.Count > 0) { <p class="message message-note">@string.Join(" and ", quiet.Select(c => c.Name)) @(quiet.Count == 1 ? "hasn't" : "haven't") logged anything for a week. A short message can help.</p> }
+<section class="panel">
+    <div class="panel-head"><h2>Progress over the last 8 weeks</h2><a class="small" asp-controller="Reports" asp-action="Index">Open reports</a></div>
+    @if (Model.Clients.Count == 0) { <p class="empty">No clients yet. An administrator assigns them to you.</p> }
+    else { <partial name="_ClientTable" model="Model.Clients" /> }
+</section>
+<div class="columns block">
+    <section class="panel">
+        <div class="panel-head"><h2>Waiting for your answer</h2></div>
+        @if (Model.PendingAppointments.Count == 0) { <p class="empty">No open requests.</p> }
+        <ul class="list">
+            @foreach (var a in Model.PendingAppointments)
+            {
+                <li><div class="split"><strong>@a.Client.User.FullName</strong><span class="num">@a.StartsAt.ToString("ddd d MMM, HH:mm")</span></div><p class="muted">@a.Reason</p>
+                    <div class="row-actions block"><form asp-controller="Appointments" asp-action="Approve" asp-route-id="@a.Id" method="post"><button class="button button-primary button-small">Approve</button></form><a class="button button-small" asp-controller="Appointments" asp-action="Index">Move or cancel</a></div></li>
+            }
+        </ul>
+    </section>
+    <section class="panel">
+        <div class="panel-head"><h2>Coming up</h2></div>
+        @if (Model.UpcomingAppointments.Count == 0) { <p class="empty">Nothing approved yet.</p> }
+        <ul class="list">
+            @foreach (var a in Model.UpcomingAppointments) { <li class="split"><span><strong>@a.Client.User.FullName</strong><br /><span class="muted small">@a.Mode.ToLabel(), @a.DurationMinutes minutes</span></span><span class="num">@a.StartsAt.ToString("ddd d MMM, HH:mm")</span></li> }
+        </ul>
+    </section>
+</div>

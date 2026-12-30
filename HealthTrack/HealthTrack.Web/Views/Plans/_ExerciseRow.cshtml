@@ -1,0 +1,12 @@
+@model PlanExerciseForm
+@{ var i = (string)ViewData["Index"]!; var n = $"Exercises[{i}]"; var days = Enum.GetValues<DayOfWeek>().OrderBy(d => d.MondayIndex()); }
+<div class="editor-row exercise">
+    <input type="hidden" name="Exercises.Index" value="@i" />
+    <div class="field"><label for="x-day-@i">Day</label><select id="x-day-@i" name="@(n).Day" data-copy>@foreach (var d in days) { <option value="@d" selected="@(d == Model.Day)">@d</option> }</select></div>
+    <div class="field"><label for="x-name-@i">Exercise</label><input id="x-name-@i" name="@(n).Name" value="@Model.Name" required maxlength="100" /></div>
+    <div class="field"><label for="x-cat-@i">Type</label><select id="x-cat-@i" name="@(n).Category">@foreach (var c in Enum.GetValues<WorkoutCategory>()) { <option value="@c" selected="@(c == Model.Category)">@c.ToLabel()</option> }</select></div>
+    <div class="field"><label for="x-sets-@i">Sets</label><input id="x-sets-@i" name="@(n).Sets" value="@Model.Sets" type="number" min="1" max="20" /></div>
+    <div class="field"><label for="x-reps-@i">Reps</label><input id="x-reps-@i" name="@(n).Reps" value="@Model.Reps" type="number" min="1" max="200" /></div>
+    <div class="field"><label for="x-min-@i">Minutes</label><input id="x-min-@i" name="@(n).DurationMinutes" value="@Model.DurationMinutes" type="number" min="1" max="300" required /></div>
+    <button class="button button-danger" type="button" data-remove>Remove</button>
+</div>

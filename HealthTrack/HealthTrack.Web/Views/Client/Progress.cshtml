@@ -1,0 +1,8 @@
+@model ProgressViewModel
+@{ ViewData["Title"] = "Progress"; }
+<div class="page-head">
+    <div><h1>Progress</h1><p>The last @Model.Weeks weeks.</p></div>
+    <form class="head-actions" method="get"><label class="label" for="weeks">Show</label>
+        <select id="weeks" name="weeks" data-auto-submit>@foreach (var w in new[] { 4, 8, 12, 26, 52 }) { <option value="@w" selected="@(w == Model.Weeks)">@w weeks</option> }</select></form>
+</div>
+<partial name="_ProgressCharts" model="Model" />

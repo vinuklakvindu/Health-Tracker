@@ -1,0 +1,27 @@
+@using System.Text.Json
+@model ChartModel
+@{
+    var data = new
+    {
+        type = Model.Type, unit = Model.Unit, stacked = Model.Stacked, labels = Model.Labels,
+        series = Model.Series.Select(s => new { name = s.Name, color = s.Color, values = s.Values }),
+        target = Model.Target, targetName = Model.TargetName
+    };
+    var columns = Model.Series.Select(s => s.Values.ToList()).ToList();
+}
+<div class="chart"><canvas data-chart="@Model.Id-data" role="img" aria-label="@Model.Description. The numbers are in the table below."></canvas></div>
+<script type="application/json" id="@Model.Id-data">@Html.Raw(JsonSerializer.Serialize(data))</script>
+<details class="chart-data">
+    <summary>Show the numbers</summary>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Date</th>@foreach (var s in Model.Series) { <th class="right">@s.Name</th> }</tr></thead>
+            <tbody>
+                @for (var i = 0; i < Model.Labels.Count; i++)
+                {
+                    <tr><td>@Model.Labels[i]</td>@foreach (var c in columns) { <td class="right num">@c[i].ToString("0.#") @Model.Unit</td> }</tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</details>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - HealthTrack</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="public-head">
+        <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/favicon.svg" alt="" />HealthTrack</a>
+        <nav aria-label="Account">
+            <a class="button" asp-controller="Account" asp-action="Login">Sign in</a>
+            <a class="button button-primary" asp-controller="Account" asp-action="Register">Create account</a>
+        </nav>
+    </header>
+    <main id="content">@RenderBody()</main>
+    <footer class="public-foot">
+        <span>HealthTrack is a student project. It does not give medical advice.</span>
+        <a asp-controller="Home" asp-action="Privacy">Privacy notice</a>
+    </footer>
+    <partial name="_Scripts" />
+</body>
+</html>

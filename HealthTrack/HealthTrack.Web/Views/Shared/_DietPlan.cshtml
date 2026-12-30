@@ -1,0 +1,10 @@
+@model DietPlan
+<p class="muted small">@Model.StartDate.ToString("d MMM") to @Model.EndDate.ToString("d MMM yyyy"), written by @Model.Trainer.User.FullName</p>
+<p class="block"><strong class="num">@Model.DailyCalorieTarget</strong> calories a day. @Model.Notes</p>
+<dl class="day-plan">
+    @foreach (var m in Model.Meals.OrderBy(m => m.TimeOfDay))
+    {
+        <dt>@m.TimeOfDay.ToString(@"hh\:mm") @m.MealType</dt>
+        <dd class="split"><span>@m.Description</span><span class="muted small num">@m.Calories kcal</span></dd>
+    }
+</dl>

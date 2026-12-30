@@ -1,0 +1,27 @@
+@model ReportViewModel
+@{ ViewData["Title"] = "Reports"; var top = Math.Max(1, Model.Routines.Select(r => r.TimesLogged).DefaultIfEmpty(1).Max()); }
+<div class="page-head">
+    <div><h1>Reports</h1><p>@(User.IsInRole("Trainer") ? "Your clients" : "All clients"), last @Model.Weeks weeks.</p></div>
+    <div class="head-actions">
+        <form method="get"><label class="visually-hidden" for="weeks">Period</label><select id="weeks" name="weeks" data-auto-submit>@foreach (var w in new[] { 4, 8, 12, 26 }) { <option value="@w" selected="@(w == Model.Weeks)">@w weeks</option> }</select></form>
+        <a class="button" asp-action="Export" asp-route-weeks="@Model.Weeks">Download CSV</a><button class="button" type="button" data-print>Print</button>
+    </div>
+</div>
+<section class="panel"><div class="panel-head"><h2>Client performance</h2><span class="muted small">Choose a name for the full report</span></div>
+    @if (Model.Clients.Count == 0) { <p class="empty">No clients to report on.</p> } else { <partial name="_ClientTable" model="Model.Clients" /> }</section>
+<div class="columns block">
+    <section class="panel"><div class="panel-head"><h2>Popular routines</h2></div>
+        @if (Model.Routines.Count == 0) { <p class="empty">No workouts were logged in this period.</p> }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>Workout</th><th>Times logged</th><th class="right">Clients</th><th class="right">Average</th></tr></thead><tbody>
+                @foreach (var r in Model.Routines) { <tr><td><strong>@r.Activity</strong><br /><span class="muted small">@r.Category.ToLabel()</span></td><td><div class="split"><div class="meter meter-blue" style="flex:1"><i style="width:@(100 * r.TimesLogged / top)%"></i></div><span class="num">@r.TimesLogged</span></div></td><td class="right num">@r.Clients</td><td class="right num">@r.AverageMinutes min</td></tr> }
+            </tbody></table></div>
+        }</section>
+    <div class="stack">
+        <section class="panel"><div class="panel-head"><h2>Active clients each week</h2></div>
+            <partial name="_Chart" model="@ChartModel.Single("active", "bar", "Active clients", "", "--blue", Model.Engagement.Select(e => new ChartPoint(e.WeekStart.ToString("d MMM"), e.ActiveClients)).ToList())" /></section>
+        <section class="panel"><div class="panel-head"><h2>Entries logged each week</h2></div>
+            <partial name="_Chart" model="@(new ChartModel { Id = "entries", Description = "Entries logged each week", Stacked = true, Labels = Model.Engagement.Select(e => e.WeekStart.ToString("d MMM")).ToList(), Series = new[] { new ChartSeries("Workouts", "--blue", Model.Engagement.Select(e => (decimal)e.Workouts)), new ChartSeries("Meals", "--yellow", Model.Engagement.Select(e => (decimal)e.Meals)), new ChartSeries("Measurements", "--green", Model.Engagement.Select(e => (decimal)e.Measurements)) } })" /></section>
+    </div>
+</div>

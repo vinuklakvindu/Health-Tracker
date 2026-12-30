@@ -1,0 +1,22 @@
+@model WorkoutPlanForm
+@{ ViewData["Title"] = "Workout plan"; }
+<div class="page-head"><div><h1>@(Model.Id == 0 ? "New workout plan" : "Change workout plan")</h1><p>For @Model.ClientName.@(Model.Id == 0 ? " It replaces the current plan, which is kept as history." : "")</p></div></div>
+<form class="panel form" asp-action="Workout" asp-route-id="" method="post">
+    <div asp-validation-summary="All" role="alert"></div>
+    <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="ClientId" />
+    <div class="form-row">
+        <div class="field"><label asp-for="Name"></label><input asp-for="Name" /></div>
+        <div class="field"><label asp-for="StartDate"></label><input asp-for="StartDate" /></div>
+        <div class="field"><label asp-for="EndDate"></label><input asp-for="EndDate" /></div>
+    </div>
+    <div class="field"><label asp-for="Notes"></label><textarea asp-for="Notes"></textarea></div>
+    <div data-editor>
+        <h2>Exercises</h2>
+        <div data-rows>
+            @for (var i = 0; i < Model.Exercises.Count; i++) { <partial name="_ExerciseRow" model="Model.Exercises[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = i.ToString() }' /> }
+        </div>
+        <template><partial name="_ExerciseRow" model="new PlanExerciseForm()" view-data='new ViewDataDictionary(ViewData) { ["Index"] = "__i__" }' /></template>
+        <button class="button" type="button" data-add>Add exercise</button>
+    </div>
+    <div class="row-actions"><button class="button button-primary">@(Model.Id == 0 ? "Assign plan" : "Save changes")</button><a class="button" asp-controller="Trainer" asp-action="Client" asp-route-id="@Model.ClientId">Cancel</a></div>
+</form>

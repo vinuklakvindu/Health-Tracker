@@ -1,0 +1,15 @@
+@model WorkoutPlan
+<p class="muted small">@Model.StartDate.ToString("d MMM") to @Model.EndDate.ToString("d MMM yyyy"), written by @Model.Trainer.User.FullName</p>
+@if (!string.IsNullOrEmpty(Model.Notes)) { <p class="block">@Model.Notes</p> }
+<dl class="day-plan">
+    @foreach (var day in Model.Exercises.GroupBy(x => x.Day).OrderBy(g => g.Key.MondayIndex()))
+    {
+        <dt>@day.Key</dt>
+        <dd>
+            @foreach (var x in day.OrderBy(x => x.Id))
+            {
+                <div class="split"><span>@x.Name</span><span class="muted small num">@(x.Sets is null ? "" : x.Reps is null ? $"{x.Sets} sets, " : $"{x.Sets} x {x.Reps}, ")@x.DurationMinutes min</span></div>
+            }
+        </dd>
+    }
+</dl>

@@ -1,0 +1,38 @@
+@model LogPageViewModel<MeasurementForm, HealthMetric>
+@{ ViewData["Title"] = "Log measurements"; }
+<div class="page-head"><div><h1>Log measurements</h1><p>One set for each day. Saving the same day again replaces it.</p></div></div>
+<div class="columns form-left">
+    <form class="panel form" asp-action="Measurements" method="post">
+        <div asp-validation-summary="ModelOnly"></div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Form.Date"></label><input asp-for="Form.Date" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="Form.Date"></span></div>
+            <div class="field"><label asp-for="Form.WeightKg">Weight</label><div class="unit"><input asp-for="Form.WeightKg" asp-format="{0:0.#}" type="number" step="0.1" /><span>kg</span></div><span asp-validation-for="Form.WeightKg"></span></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Form.RestingHeartRate"></label><div class="unit"><input asp-for="Form.RestingHeartRate" /><span>bpm</span></div><span asp-validation-for="Form.RestingHeartRate"></span></div>
+            <div class="field"><label asp-for="Form.SleepHours">Sleep</label><div class="unit"><input asp-for="Form.SleepHours" asp-format="{0:0.#}" type="number" step="0.1" /><span>hours</span></div><span asp-validation-for="Form.SleepHours"></span></div>
+        </div>
+        <div class="form-row">
+            <div class="field"><label asp-for="Form.SystolicPressure"></label><div class="unit"><input asp-for="Form.SystolicPressure" placeholder="120" /><span>mmHg</span></div><span asp-validation-for="Form.SystolicPressure"></span></div>
+            <div class="field"><label asp-for="Form.DiastolicPressure"></label><div class="unit"><input asp-for="Form.DiastolicPressure" placeholder="80" /><span>mmHg</span></div><span asp-validation-for="Form.DiastolicPressure"></span></div>
+        </div>
+        <div class="field"><label asp-for="Form.Notes"></label><input asp-for="Form.Notes" /><span asp-validation-for="Form.Notes"></span><span class="hint">Notes are encrypted.</span></div>
+        <div class="estimate estimate-green"><div><b>BMI</b><p>From your weight and height</p></div><strong class="num" data-bmi="@Model.HeightCm.ToString(System.Globalization.CultureInfo.InvariantCulture)">-</strong></div>
+        <div><button class="button button-primary button-wide">Save measurements</button></div>
+    </form>
+    <section class="panel">
+        <div class="panel-head"><h2>Recent measurements</h2></div>
+        <div class="table-wrap"><table class="tight">
+            <thead><tr><th>Date</th><th class="right">Weight</th><th class="right">BMI</th><th class="right">Heart</th><th class="right">Pressure</th><th class="right">Sleep</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var m in Model.Entries)
+                {
+                    <tr><td class="date">@m.Date.ToString("ddd d MMM")</td><td class="right num"><strong>@m.WeightKg.ToString("0.0")</strong> kg</td><td class="right num">@HealthMath.Bmi(m.WeightKg, Model.HeightCm).ToString("0.0")</td><td class="right num">@(m.RestingHeartRate?.ToString() ?? "-")</td><td class="right num">@(m.SystolicPressure is null ? "-" : $"{m.SystolicPressure}/{m.DiastolicPressure}")</td><td class="right num">@(m.SleepHours is null ? "-" : $"{m.SleepHours:0.0} h")</td>
+                        <td><div class="row-actions"><a class="small" asp-action="Measurements" asp-route-edit="@m.Date.ToString("yyyy-MM-dd")">Change</a>
+                            <form asp-action="DeleteMeasurement" asp-route-id="@m.Id" method="post" data-confirm="Delete these measurements?"><button class="link-button link-danger small">Delete</button></form></div></td></tr>
+                }
+            </tbody>
+        </table></div>
+        @if (Model.Entries.Count == 0) { <p class="empty">Nothing logged yet.</p> }
+    </section>
+</div>
